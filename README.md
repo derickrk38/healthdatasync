@@ -1,5 +1,5 @@
 # HealthSync (Android Local Server)
-The main goal is to sync Body fat percentage and weight, which I log on my Samsung Galaxy Watch, to Apple Health without having to use a cloud service. 
+The main goal is to sync Body fat percentage and weight, which I log on my Samsung Galaxy Watch 6, to Apple Health  **without** having to use a cloud service as a bridge. 
 A lightweight Android background application that reads body composition metrics (**Weight** and **Body Fat Percentage**) from **Android Health Connect** (synced from Samsung Health) and serves them over a local HTTP endpoint so an **iPhone Shortcut** can log them directly into **Apple Health**—with zero cloud servers or third-party subscriptions.
 
 ---
