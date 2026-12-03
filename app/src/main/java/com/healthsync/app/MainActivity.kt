@@ -137,8 +137,10 @@ class HealthHttpServer(
 
     private suspend fun fetchLatestHealthData(): JSONObject {
         val now = Instant.now()
-        val thirtyDaysAgo = now.minus(30, ChronoUnit.DAYS)
-        val range = TimeRangeFilter.between(thirtyDaysAgo, now)
+        // Remove the 30-day lower bound and add a 1-day buffer for timezone offsets
+        val range = TimeRangeFilter.before(now.plus(1, ChronoUnit.DAYS))
+
+        val granted = client.permissionController.getGrantedPermissions()
 
         val weights = client.readRecords(
             ReadRecordsRequest(WeightRecord::class, timeRangeFilter = range)
@@ -152,6 +154,10 @@ class HealthHttpServer(
         val latestBodyFat = bodyFats.maxByOrNull { it.time }
 
         return JSONObject().apply {
+            put("debug_granted_permissions", granted.joinToString(", "))
+            put("debug_weight_count", weights.size)
+            put("debug_body_fat_count", bodyFats.size)
+
             if (latestWeight != null) {
                 put("weight_lbs", latestWeight.weight.inPounds)
                 put("weight_kg", latestWeight.weight.inKilograms)
