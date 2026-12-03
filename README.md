@@ -62,6 +62,11 @@ GET http://<android-local-ip>:8080/health
 
 ## iPhone Shortcut Setup
 
+**[Download the iPhone Shortcut (iCloud)](https://www.icloud.com/shortcuts/13fe43179ffa429d84dc1221efd7c88b)**
+
+After installing the shortcut, open it in the Shortcuts app and update the URL in the **Get Contents of URL** action to match your Android phone's local IP address (`http://<android-local-ip>:8080/health`).
+
+### Manual Setup
 1. **Get Contents of URL:** `http://<android-local-ip>:8080/health`
 2. **Get Dictionary from Input**
 3. **Get Dictionary Value:** Key `weight_lbs` → **Log Health Sample** (Type: *Weight*, Unit: *lb*)
