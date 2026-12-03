@@ -26,7 +26,7 @@ Returns the most recent weight and body fat records available in Health Connect.
 ```http
 GET http://<android-local-ip>:8080/health
 
-**Example Response**
+**Example Response:**
 JSON
 {
   "weight_lbs": 214.9,
@@ -36,7 +36,7 @@ JSON
   "body_fat_time": "2026-12-03T12:30:00Z"
 }
 
-Build & Installation
+### Build & Installation
 1. Build the APK (GitHub Actions)
 Push your changes to GitHub (or trigger Build Android APK manually from the Actions tab).
 
