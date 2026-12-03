@@ -14,3 +14,59 @@ A lightweight Android background application that reads body composition metrics
 ---
 
 ## Architecture
+---
+
+## API Reference
+
+### `GET /health`
+
+Returns the most recent weight and body fat records available in Health Connect.
+
+**Example Request:**
+```http
+GET http://<android-local-ip>:8080/health
+
+**Example Response**
+JSON
+{
+  "weight_lbs": 214.9,
+  "weight_kg": 97.48,
+  "weight_time": "2026-12-03T12:30:00Z",
+  "body_fat_percent": 22.4,
+  "body_fat_time": "2026-12-03T12:30:00Z"
+}
+
+Build & Installation
+1. Build the APK (GitHub Actions)
+Push your changes to GitHub (or trigger Build Android APK manually from the Actions tab).
+
+Once the workflow completes, download the health-sync-apk artifact and unzip app-debug.apk.
+
+Transfer and install app-debug.apk on your Android device.
+
+2. Configure Android Permissions
+Samsung Health Sync: Open Samsung Health → Settings → Health Connect → App permissions → Samsung Health and enable Write access for Weight and Body fat.
+
+HealthSync Permissions: Open HealthSync and tap Grant Permissions & Start Server to allow Weight, Body Fat, Background Read, and Notification permissions.
+
+Prevent Battery Killing: Go to Settings → Apps → HealthSync → Battery and set it to Unrestricted.
+
+Static Local IP (Recommended): Assign a DHCP reservation for your Android device in your router settings (or use Tailscale) so the IP address doesn't change.
+
+iPhone Shortcut Setup
+Get Contents of URL: http://<android-local-ip>:8080/health
+
+Get Dictionary from Input
+
+Get Dictionary Value: Key weight_lbs → Log Health Sample (Type: Weight, Unit: lb)
+
+Get Dictionary Value: Key body_fat_percent (from the Dictionary in step 2) → Log Health Sample (Type: Body Fat Percentage)
+
+Tech Stack
+Language: Kotlin (JVM 17)
+
+Health API: AndroidX Health Connect (androidx.health.connect:connect-client)
+
+HTTP Server: NanoHTTPD (org.nanohttpd:nanohttpd:2.3.1)
+
+CI/CD: GitHub Actions + Gradle 8.7
