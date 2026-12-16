@@ -11,10 +11,13 @@ import androidx.core.app.NotificationCompat
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.HeightRecord
+import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.runBlocking
+import kotlin.math.roundToInt
 import org.json.JSONObject
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -79,31 +82,56 @@ class HealthHttpServer(
         }
     }
 
-    private suspend fun fetchLatestHealthData(): JSONObject {
-        val now = Instant.now()
-        val range = TimeRangeFilter.before(now.plus(1, ChronoUnit.DAYS))
+private suspend fun fetchLatestHealthData(): JSONObject {
+    val now = Instant.now()
+    val range = TimeRangeFilter.before(now.plus(1, ChronoUnit.DAYS))
 
-        val weights = client.readRecords(
-            ReadRecordsRequest(WeightRecord::class, timeRangeFilter = range)
-        ).records
+    val latestWeight = client.readRecords(
+        ReadRecordsRequest(WeightRecord::class, timeRangeFilter = range)
+    ).records.maxByOrNull { it.time }
 
-        val bodyFats = client.readRecords(
-            ReadRecordsRequest(BodyFatRecord::class, timeRangeFilter = range)
-        ).records
+    val latestBodyFat = client.readRecords(
+        ReadRecordsRequest(BodyFatRecord::class, timeRangeFilter = range)
+    ).records.maxByOrNull { it.time }
 
-        val latestWeight = weights.maxByOrNull { it.time }
-        val latestBodyFat = bodyFats.maxByOrNull { it.time }
+    val latestHeight = client.readRecords(
+        ReadRecordsRequest(HeightRecord::class, timeRangeFilter = range)
+    ).records.maxByOrNull { it.time }
 
-        return JSONObject().apply {
-            if (latestWeight != null) {
-                put("weight_lbs", latestWeight.weight.inPounds)
-                put("weight_kg", latestWeight.weight.inKilograms)
-                put("weight_time", latestWeight.time.toString())
-            }
-            if (latestBodyFat != null) {
-                put("body_fat_percent", latestBodyFat.percentage.value)
-                put("body_fat_time", latestBodyFat.time.toString())
-            }
+    val latestLeanMass = client.readRecords(
+        ReadRecordsRequest(LeanBodyMassRecord::class, timeRangeFilter = range)
+    ).records.maxByOrNull { it.time }
+
+    return JSONObject().apply {
+        if (latestWeight != null) {
+            put("weight_lbs", latestWeight.weight.inPounds)
+            put("weight_kg", latestWeight.weight.inKilograms)
+            put("weight_time", latestWeight.time.toString())
+        }
+        if (latestBodyFat != null) {
+            put("body_fat_percent", latestBodyFat.percentage.value)
+            put("body_fat_time", latestBodyFat.time.toString())
+        }
+        if (latestHeight != null) {
+            put("height_m", latestHeight.height.inMeters)
+        }
+        // Calculate BMI from latest weight & height
+        if (latestWeight != null && latestHeight != null && latestHeight.height.inMeters > 0) {
+            val h = latestHeight.height.inMeters
+            val bmi = latestWeight.weight.inKilograms / (h * h)
+            put("bmi", (bmi * 10.0).roundToInt() / 10.0)
+        }
+        // Use native LeanBodyMassRecord if present; otherwise calculate from weight & body fat %
+        if (latestLeanMass != null) {
+            put("lean_body_mass_lbs", latestLeanMass.mass.inPounds)
+            put("lean_body_mass_kg", latestLeanMass.mass.inKilograms)
+            put("lean_body_mass_time", latestLeanMass.time.toString())
+        } else if (latestWeight != null && latestBodyFat != null) {
+            val leanRatio = 1.0 - (latestBodyFat.percentage.value / 100.0)
+            put("lean_body_mass_lbs", ((latestWeight.weight.inPounds * leanRatio) * 100.0).roundToInt() / 100.0)
+            put("lean_body_mass_kg", ((latestWeight.weight.inKilograms * leanRatio) * 100.0).roundToInt() / 100.0)
+            put("lean_body_mass_estimated", true)
         }
     }
+  }
 }
